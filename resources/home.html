@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Open Video Library</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    background: radial-gradient(1200px 600px at 50% -10%, #252526 0%, #1e1e1e 65%) fixed;
+    color: #cccccc; font: 15px/1.4 "Segoe UI", system-ui, sans-serif;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  header { margin: 6vh 0 24px; text-align: center; }
+  h1 { font-size: 30px; font-weight: 600; margin: 0 0 6px; letter-spacing: .2px; color: #ffffff; }
+  .sub { color: #858585; margin: 0; }
+  form.search { display: flex; width: min(680px, 90vw); margin: 20px auto 0; }
+  form.search input {
+    flex: 1; padding: 12px 18px; font-size: 15px; border-radius: 26px 0 0 26px;
+    border: 1px solid #3c3c3c; border-right: 0; background: #252526; color: #cccccc; outline: none;
+  }
+  form.search input:focus { border-color: #007acc; }
+  form.search button {
+    padding: 0 22px; border-radius: 0 26px 26px 0; border: 1px solid #3c3c3c;
+    background: #2d2d30; color: #cccccc; font-size: 15px; cursor: pointer;
+  }
+  form.search button:hover { background: #3e3e42; color: #ffffff; }
+
+  section { width: min(1100px, 92vw); margin: 18px 0 8px; }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 12px 4px; }
+  h2 { font-size: 12.5px; text-transform: uppercase; letter-spacing: 1.4px; color: #858585; font-weight: 600; margin: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+
+  a.tile {
+    display: flex; flex-direction: column; justify-content: flex-end; height: 104px; padding: 14px 16px;
+    border-radius: 12px; text-decoration: none; color: #fff; position: relative; overflow: hidden;
+    background: var(--bg); box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 6px 18px rgba(0,0,0,.35);
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  a.tile:hover, a.tile:focus-visible { transform: translateY(-2px); box-shadow: 0 0 0 2px #007acc, 0 10px 24px rgba(0,0,0,.45); outline: none; }
+  a.tile .mark { position: absolute; top: 10px; left: 16px; font-size: 28px; font-weight: 800; opacity: .95; letter-spacing: -1px; }
+  a.tile .name { font-weight: 600; font-size: 15px; }
+  a.tile .hint { font-size: 12px; opacity: .78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  button.del {
+    position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 6px;
+    border: 0; background: rgba(0,0,0,.55); color: #ffffff; font-size: 15px; line-height: 22px;
+    cursor: pointer; opacity: 0; transition: opacity .12s ease, background .12s ease; padding: 0;
+  }
+  a.tile:hover button.del, a.tile:focus-within button.del { opacity: 1; }
+  button.del:hover { background: #e51400; }
+
+  button.add-tile {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; height: 104px;
+    border-radius: 12px; border: 1px dashed #3c3c3c; background: #252526; color: #858585;
+    font: inherit; cursor: pointer; transition: border-color .12s ease, color .12s ease, background .12s ease;
+  }
+  button.add-tile:hover { border-color: #007acc; color: #ffffff; background: #2d2d30; }
+  button.add-tile .plus { font-size: 26px; line-height: 1; margin-bottom: 4px; }
+  button.add-tile span:last-child { font-size: 13px; }
+
+  footer { color: #858585; font-size: 12.5px; margin: 26px 0 30px; text-align: center; max-width: 780px; padding: 0 16px; }
+  kbd { background: #2d2d30; border: 1px solid #3c3c3c; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font: 12px Consolas, monospace; color: #cccccc; }
+  .reset-link { background: none; border: 0; color: #3794ff; cursor: pointer; font: inherit; padding: 0; text-decoration: underline; margin-top: 8px; }
+  .reset-link:hover { color: #6bb5ff; }
+
+  dialog {
+    background: #252526; color: #cccccc; border: 1px solid #3c3c3c; border-radius: 10px;
+    padding: 20px 22px; width: min(400px, 92vw); box-shadow: 0 16px 48px rgba(0,0,0,.6);
+  }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h3 { margin: 0 0 14px; font-size: 17px; color: #ffffff; }
+  dialog label { display: block; font-size: 12.5px; color: #9a9a9a; margin: 10px 0 4px; }
+  dialog input, dialog select {
+    width: 100%; padding: 8px 10px; background: #1e1e1e; color: #cccccc;
+    border: 1px solid #3c3c3c; border-radius: 4px; font: inherit; outline: none;
+  }
+  dialog input:focus, dialog select:focus { border-color: #007acc; }
+  .swatches { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+  .swatch {
+    width: 26px; height: 26px; border-radius: 6px; border: 2px solid transparent; cursor: pointer; padding: 0;
+  }
+  .swatch.active { border-color: #ffffff; transform: scale(1.08); }
+  .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  .dlg-actions button {
+    padding: 7px 16px; border-radius: 4px; border: 1px solid #3c3c3c;
+    background: #2d2d30; color: #cccccc; font: inherit; cursor: pointer;
+  }
+  .dlg-actions button.primary { background: #007acc; border-color: #007acc; color: #ffffff; }
+  .dlg-actions button:hover { filter: brightness(1.12); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Open Video Library</h1>
+  <p class="sub">Pick a service and watch it right here. Press <kbd>F11</kbd> for focus mode.</p>
+  <form class="search" action="https://www.google.com/search" method="get">
+    <input name="q" placeholder="Search the web or paste a link" autocomplete="off" autofocus>
+    <button type="submit">Search</button>
+  </form>
+</header>
+
+<section>
+  <div class="sec-head"><h2>Streaming services</h2></div>
+  <div class="grid" id="grid-streaming"></div>
+</section>
+
+<section>
+  <div class="sec-head"><h2>Free &amp; social video</h2></div>
+  <div class="grid" id="grid-free"></div>
+</section>
+
+<footer>
+  Sign-ins are kept in this app's own browser profile. Protected services (Netflix, Prime Video, Disney+ and similar)
+  play here through the browser's Widevine module; the app does not download or record them.<br>
+  <kbd>F11</kbd> focus mode &nbsp; <kbd>Esc</kbd> leave focus &nbsp; <kbd>Alt</kbd>+<kbd>&larr;</kbd> back &nbsp;
+  <kbd>F5</kbd> reload &nbsp; <kbd>Ctrl</kbd>+<kbd>L</kbd> address bar &nbsp; <kbd>Ctrl</kbd>+<kbd>1/2/3</kbd> Browser / Library / Downloads<br>
+  <button type="button" class="reset-link" id="reset-btn">Restore default providers</button>
+</footer>
+
+<dialog id="add-dlg">
+  <form method="dialog" id="add-form">
+    <h3>Add video provider</h3>
+    <label for="p-name">Name</label>
+    <input id="p-name" required placeholder="e.g. Nebula">
+    <label for="p-url">Website URL</label>
+    <input id="p-url" required placeholder="https://nebula.tv">
+    <label for="p-cat">Section</label>
+    <select id="p-cat">
+      <option value="streaming">Streaming services</option>
+      <option value="free">Free &amp; social video</option>
+    </select>
+    <label>Tile color</label>
+    <div class="swatches" id="swatches"></div>
+    <div class="dlg-actions">
+      <button type="button" id="cancel-add">Cancel</button>
+      <button type="submit" class="primary">Add</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const STORAGE_KEY = 'ovl_providers_v1';
+const PALETTE = [
+  'linear-gradient(135deg,#007acc,#0a2540)',
+  'linear-gradient(135deg,#e50914,#3a0306)',
+  'linear-gradient(135deg,#00a8e1,#0f2c4a)',
+  'linear-gradient(135deg,#1ce783,#0b3b24)',
+  'linear-gradient(135deg,#7b2ff7,#1e0b3d)',
+  'linear-gradient(135deg,#f47521,#4a1d03)',
+  'linear-gradient(135deg,#d62976,#4f5bd5)',
+  'linear-gradient(135deg,#4f5b66,#161a1d)'
+];
+
+const DEFAULTS = [
+  {cat:'streaming', name:'Prime Video', url:'https://www.primevideo.com', mark:'prime', bg:'linear-gradient(135deg,#00a8e1,#0f2c4a)'},
+  {cat:'streaming', name:'Netflix', url:'https://www.netflix.com', mark:'N', bg:'linear-gradient(135deg,#e50914,#3a0306)'},
+  {cat:'streaming', name:'Disney+', url:'https://www.disneyplus.com', mark:'D+', bg:'linear-gradient(135deg,#113ccf,#0b1846)'},
+  {cat:'streaming', name:'Max', url:'https://www.max.com', mark:'max', bg:'linear-gradient(135deg,#002be7,#000b3d)'},
+  {cat:'streaming', name:'Hulu', url:'https://www.hulu.com', mark:'hulu', bg:'linear-gradient(135deg,#1ce783,#0b3b24)'},
+  {cat:'streaming', name:'Peacock', url:'https://www.peacocktv.com', mark:'P', bg:'linear-gradient(135deg,#3b3b3b,#0c0c0c)'},
+  {cat:'streaming', name:'Paramount+', url:'https://www.paramountplus.com', mark:'P+', bg:'linear-gradient(135deg,#0064ff,#001a4d)'},
+  {cat:'streaming', name:'Crunchyroll', url:'https://www.crunchyroll.com', mark:'CR', bg:'linear-gradient(135deg,#f47521,#4a1d03)'},
+  {cat:'streaming', name:'Apple TV+', url:'https://tv.apple.com', mark:'tv', bg:'linear-gradient(135deg,#555,#111)'},
+  {cat:'streaming', name:'Stan', url:'https://www.stan.com.au', mark:'S', bg:'linear-gradient(135deg,#00b2ff,#0a2236)'},
+  {cat:'streaming', name:'Binge', url:'https://binge.com.au', mark:'B', bg:'linear-gradient(135deg,#7b2ff7,#1e0b3d)'},
+  {cat:'streaming', name:'Kayo Sports', url:'https://kayosports.com.au', mark:'K', bg:'linear-gradient(135deg,#00e676,#07331d)'},
+  {cat:'streaming', name:'Rakuten Viki', url:'https://www.viki.com', mark:'Viki', bg:'linear-gradient(135deg,#0c8ce9,#04233d)'},
+  {cat:'streaming', name:'DAZN', url:'https://www.dazn.com', mark:'DAZN', bg:'linear-gradient(135deg,#f8ff13,#1f1f24)'},
+  {cat:'streaming', name:'Tubi', url:'https://tubitv.com', mark:'tubi', bg:'linear-gradient(135deg,#fa382f,#2d0a31)'},
+  {cat:'streaming', name:'Pluto TV', url:'https://pluto.tv', mark:'pluto', bg:'linear-gradient(135deg,#fff200,#1a1a1a)'},
+  {cat:'streaming', name:'Plex', url:'https://watch.plex.tv', mark:'plex', bg:'linear-gradient(135deg,#e5a00d,#1f1a10)'},
+
+  {cat:'free', name:'YouTube', url:'https://www.youtube.com', mark:'\u25B6', bg:'linear-gradient(135deg,#ff0000,#3d0000)'},
+  {cat:'free', name:'Twitch', url:'https://www.twitch.tv', mark:'tw', bg:'linear-gradient(135deg,#9146ff,#24104a)'},
+  {cat:'free', name:'Vimeo', url:'https://vimeo.com', mark:'v', bg:'linear-gradient(135deg,#1ab7ea,#073445)'},
+  {cat:'free', name:'Dailymotion', url:'https://www.dailymotion.com', mark:'d', bg:'linear-gradient(135deg,#0066dc,#001b3d)'},
+  {cat:'free', name:'ABC iview', url:'https://www.abc.net.au/iview', mark:'iv', bg:'linear-gradient(135deg,#c00,#300)'},
+  {cat:'free', name:'SBS On Demand', url:'https://www.sbs.com.au/ondemand', mark:'SBS', bg:'linear-gradient(135deg,#00b5e2,#04303c)'},
+  {cat:'free', name:'7plus', url:'https://7plus.com.au', mark:'7+', bg:'linear-gradient(135deg,#e60028,#36000a)'},
+  {cat:'free', name:'9Now', url:'https://www.9now.com.au', mark:'9', bg:'linear-gradient(135deg,#0070e0,#001d3d)'},
+  {cat:'free', name:'10 play', url:'https://10play.com.au', mark:'10', bg:'linear-gradient(135deg,#0099ff,#002447)'},
+  {cat:'free', name:'BBC', url:'https://www.bbc.com', mark:'BBC', bg:'linear-gradient(135deg,#b80000,#2e0000)'},
+  {cat:'free', name:'PBS Video', url:'https://www.pbs.org/video', mark:'PBS', bg:'linear-gradient(135deg,#2638c4,#0a0f3a)'},
+  {cat:'free', name:'Internet Archive', url:'https://archive.org/details/movies', mark:'IA', bg:'linear-gradient(135deg,#4f5b66,#161a1d)'},
+  {cat:'free', name:'TED Talks', url:'https://www.ted.com/talks', mark:'TED', bg:'linear-gradient(135deg,#e62b1e,#2b0604)'},
+  {cat:'free', name:'Kick', url:'https://kick.com', mark:'KICK', bg:'linear-gradient(135deg,#53fc18,#0c2903)'},
+  {cat:'free', name:'Rumble', url:'https://rumble.com', mark:'R', bg:'linear-gradient(135deg,#85c742,#1f330d)'},
+  {cat:'free', name:'TikTok', url:'https://www.tiktok.com', mark:'TT', bg:'linear-gradient(135deg,#ff0050,#121212)'},
+  {cat:'free', name:'Bilibili', url:'https://www.bilibili.com', mark:'bili', bg:'linear-gradient(135deg,#00a1d6,#042a38)'},
+  {cat:'free', name:'X', url:'https://x.com', mark:'X', bg:'linear-gradient(135deg,#333,#000)'},
+  {cat:'free', name:'Facebook Watch', url:'https://www.facebook.com/watch', mark:'f', bg:'linear-gradient(135deg,#1877f2,#06214a)'},
+  {cat:'free', name:'Instagram', url:'https://www.instagram.com', mark:'IG', bg:'linear-gradient(135deg,#d62976,#4f5bd5)'}
+];
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {}
+  return DEFAULTS.map(p => ({...p}));
+}
+
+function save(list) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch {}
+}
+
+function hostOf(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; }
+}
+
+function makeMark(name) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+  return name.trim().slice(0, 3).toUpperCase();
+}
+
+let providers = load();
+let chosenBg = PALETTE[0];
+
+const dlg = document.getElementById('add-dlg');
+const swatchesEl = document.getElementById('swatches');
+PALETTE.forEach((bg, idx) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'swatch' + (idx === 0 ? ' active' : '');
+  b.style.background = bg;
+  b.onclick = () => {
+    chosenBg = bg;
+    swatchesEl.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+    b.classList.add('active');
+  };
+  swatchesEl.appendChild(b);
+});
+
+function openAdd(cat) {
+  document.getElementById('p-name').value = '';
+  document.getElementById('p-url').value = '';
+  document.getElementById('p-cat').value = cat;
+  dlg.showModal();
+  document.getElementById('p-name').focus();
+}
+
+function render() {
+  for (const cat of ['streaming', 'free']) {
+    const grid = document.getElementById('grid-' + cat);
+    grid.innerHTML = '';
+    providers.forEach((p, idx) => {
+      if (p.cat !== cat) return;
+      const a = document.createElement('a');
+      a.className = 'tile';
+      a.style.setProperty('--bg', p.bg || PALETTE[0]);
+      a.href = p.url;
+
+      const mark = document.createElement('span');
+      mark.className = 'mark';
+      mark.textContent = p.mark || makeMark(p.name);
+
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = p.name;
+
+      const hint = document.createElement('span');
+      hint.className = 'hint';
+      hint.textContent = hostOf(p.url);
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del';
+      del.title = 'Remove ' + p.name;
+      del.textContent = '\u00D7';
+      del.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        providers.splice(idx, 1);
+        save(providers);
+        render();
+      };
+
+      a.append(mark, name, hint, del);
+      grid.appendChild(a);
+    });
+
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'add-tile';
+    add.innerHTML = '<span class="plus">+</span><span>Add provider</span>';
+    add.onclick = () => openAdd(cat);
+    grid.appendChild(add);
+  }
+}
+
+document.getElementById('cancel-add').onclick = () => dlg.close();
+document.getElementById('add-form').onsubmit = (e) => {
+  e.preventDefault();
+  const name = document.getElementById('p-name').value.trim();
+  let url = document.getElementById('p-url').value.trim();
+  if (!name || !url) return;
+  if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(url)) url = 'https://' + url;
+  const cat = document.getElementById('p-cat').value;
+  providers.push({ cat, name, url, mark: makeMark(name), bg: chosenBg });
+  save(providers);
+  dlg.close();
+  render();
+};
+
+document.getElementById('reset-btn').onclick = () => {
+  if (!confirm('Restore all default video providers?')) return;
+  providers = DEFAULTS.map(p => ({...p}));
+  save(providers);
+  render();
+};
+
+render();
+</script>
+</body>
+</html>
